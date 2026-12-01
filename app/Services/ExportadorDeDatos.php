@@ -58,6 +58,7 @@ class ExportadorDeDatos
                 ->with(['emisor', 'puntoDeVenta', 'items'])
                 ->where('emisor_id', $emisor->id)
                 ->where('estado', EstadoComprobante::Autorizado->value)
+                ->where('emitido_fuera', false)
                 ->orderBy('id')
                 ->cursor();
 
@@ -130,6 +131,7 @@ class ExportadorDeDatos
                     'tipo' => $c->tipo->etiqueta(),
                     'numero' => $c->numero === null ? null : $c->numeroCompleto(),
                     // Nota de crédito: la factura que anula.
+                    'emitido_fuera' => $c->emitido_fuera,
                     'asociado' => $c->asociado === null ? null : "{$c->asociado->tipo->etiqueta()} {$c->asociado->numeroCompleto()}",
                     'ambiente' => $c->ambiente->value,
                     'estado' => $c->estado->value,

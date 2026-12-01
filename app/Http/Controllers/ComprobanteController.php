@@ -10,6 +10,7 @@ use App\Enums\EstadoComprobante;
 use App\Exceptions\Arca\ExcepcionDeArca;
 use App\Http\Requests\ComprobanteGuardarRequest;
 use App\Http\Requests\EnviarComprobanteRequest;
+use App\Http\Requests\RegistrarNotaExternaRequest;
 use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
@@ -140,7 +141,6 @@ class ComprobanteController extends Controller
     {
         $this->authorize('view', $comprobante);
         $comprobante->load(['items', 'puntoDeVenta', 'emisor.usuario', 'cliente', 'envios', 'asociado.puntoDeVenta', 'notasDeCredito.puntoDeVenta']);
-        $autorizado = $comprobante->estado === EstadoComprobante::Autorizado;
         $usuario = $peticion->user();
         assert($usuario instanceof User);
 
@@ -150,11 +150,12 @@ class ComprobanteController extends Controller
                 'editar' => $usuario->can('update', $comprobante),
                 'emitir' => $comprobante->estado->esEmitible(),
                 'borrar' => $comprobante->estado->esEditable(),
-                'enviar' => $autorizado,
+                'enviar' => $usuario->can('enviar', $comprobante),
                 'duplicar' => $usuario->can('duplicar', $comprobante),
                 'anular' => $usuario->can('anular', $comprobante),
             ],
-            'email' => $autorizado ? $this->datosDelEmail($comprobante) : null,
+            'email' => $usuario->can('enviar', $comprobante) ? $this->datosDelEmail($comprobante) : null,
+            'hoy' => (new RelojFiscal)->hoy()->toDateString(),
         ]);
     }
 
@@ -310,6 +311,20 @@ class ComprobanteController extends Controller
         $nota = $comprobante->notaDeCreditoViva() ?? $this->armador->notaDeCreditoPara($comprobante);
 
         return $this->emitirYAvisar($nota);
+    }
+
+    /**
+     * Registra una nota de crédito hecha en la web de ARCA que anula esta
+     * factura: no llama a ARCA, solo deja constancia (ver
+     * ArmadorDeComprobantes::registrarNotaDeCreditoExterna).
+     */
+    public function registrarNotaExterna(RegistrarNotaExternaRequest $peticion, Comprobante $comprobante): RedirectResponse
+    {
+        $nota = $this->armador->registrarNotaDeCreditoExterna($comprobante, $peticion->datos());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se registró la nota de crédito {$nota->numeroCompleto()}: la factura queda anulada."]);
+
+        return to_route('comprobantes.show', $nota);
     }
 
     public function destroy(Comprobante $comprobante): RedirectResponse
@@ -482,6 +497,8 @@ class ComprobanteController extends Controller
             'observaciones' => $comprobante->observaciones,
             'respuesta_arca' => $comprobante->respuesta_arca,
             'es_nota_de_credito' => $comprobante->tipo->esNotaDeCredito(),
+            // Hecha en la web de ARCA y registrada acá: sin PDF ni email.
+            'emitido_fuera' => $comprobante->emitido_fuera,
             // La factura que anula esta nota de crédito.
             'asociado' => self::referencia($comprobante->asociado),
             // La nota de crédito de esta factura: autorizada ("anulada") o en curso.

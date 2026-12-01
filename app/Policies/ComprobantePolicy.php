@@ -60,10 +60,15 @@ class ComprobantePolicy
         return $this->view($usuario, $comprobante) && $comprobante->estado->esEmitible();
     }
 
-    /** Por email se manda solo lo que ARCA ya autorizó. */
+    /**
+     * Por email se manda solo lo que ARCA ya autorizó, y que emitió la app: de
+     * una nota hecha en la web de ARCA no hay PDF.
+     */
     public function enviar(User $usuario, Comprobante $comprobante): bool
     {
-        return $this->view($usuario, $comprobante) && $comprobante->estado === EstadoComprobante::Autorizado;
+        return $this->view($usuario, $comprobante)
+            && $comprobante->estado === EstadoComprobante::Autorizado
+            && ! $comprobante->emitido_fuera;
     }
 
     public function delete(User $usuario, Comprobante $comprobante): bool

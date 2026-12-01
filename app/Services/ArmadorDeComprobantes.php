@@ -14,6 +14,7 @@ use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
 use App\Models\Emisor;
+use App\Models\PuntoDeVenta;
 use App\Services\Arca\RelojFiscal;
 use App\Support\Dinero;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +127,64 @@ class ArmadorDeComprobantes
             $nota->load('items');
             $nota->recalcular();
             $nota->save();
+
+            return $nota;
+        });
+    }
+
+    /**
+     * Registra una nota de crédito que se hizo **en la web de ARCA** y anula
+     * esta factura. No se manda nada a ARCA: nace Autorizada con los datos que
+     * figuran en el comprobante (es la única excepción a que solo
+     * EmisorDeComprobantes autoriza). Es el espejo de la factura, igual que una
+     * emitida desde acá, pero sin PDF ni email: esos los tiene ARCA.
+     *
+     * Comprobantes en línea usa sus propios puntos de venta: si el de la nota
+     * no está cargado, se agrega desactivado, así no aparece para facturar.
+     * Una nota de la app sin autorizar (borrador, rechazada) se descarta.
+     *
+     * @param  array{punto_de_venta: int, numero: int, fecha: string, cae: string}  $datos
+     */
+    public function registrarNotaDeCreditoExterna(Comprobante $factura, array $datos): Comprobante
+    {
+        return DB::transaction(function () use ($factura, $datos): Comprobante {
+            $factura->loadMissing(['items', 'notasDeCredito']);
+
+            foreach ($factura->notasDeCredito as $anterior) {
+                if ($anterior->estado->esEditable()) {
+                    $anterior->delete();
+                }
+            }
+
+            $punto = PuntoDeVenta::query()
+                ->where('emisor_id', $factura->emisor_id)
+                ->where('ambiente', $factura->ambiente->value)
+                ->where('numero', $datos['punto_de_venta'])
+                ->first();
+
+            if ($punto === null) {
+                $punto = new PuntoDeVenta;
+                $punto->forceFill([
+                    'emisor_id' => $factura->emisor_id,
+                    'ambiente' => $factura->ambiente,
+                    'numero' => $datos['punto_de_venta'],
+                    'descripcion' => 'Comprobantes en línea (web de ARCA)',
+                    'activo' => false,
+                ])->save();
+            }
+
+            $nota = $this->notaDeCreditoPara($factura);
+            $nota->forceFill([
+                'punto_de_venta_id' => $punto->id,
+                'numero' => $datos['numero'],
+                'fecha_emision' => $datos['fecha'],
+                'fecha_vto_pago' => $nota->fecha_vto_pago === null ? null : $datos['fecha'],
+                'estado' => EstadoComprobante::Autorizado,
+                'emitido_fuera' => true,
+                'enviar_al_autorizar' => false,
+                'cae' => $datos['cae'],
+                'autorizado_en' => now(),
+            ])->save();
 
             return $nota;
         });

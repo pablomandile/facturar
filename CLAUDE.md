@@ -133,7 +133,8 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
 
 - **`EmisorDeComprobantes` es el único que cambia el estado** de un comprobante hacia
   Pendiente, Autorizado, Rechazado o Error. Cada resultado posible de ARCA tiene su test en
-  `EmisionTest`.
+  `EmisionTest`. **Única excepción:** una nota de crédito hecha en la web de ARCA y
+  registrada a mano nace Autorizada (ver "Nota de crédito").
 - Un comprobante **Autorizado no se modifica ni se borra**: lo impiden la Policy y un
   `saving`/`deleting` en el modelo (se anula con una nota de crédito, ver abajo).
 - `Comprobante` declara en `$attributes` los mismos defaults que la migración. Sin eso, un
@@ -186,6 +187,14 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
 - La NC **resta en el panel en el mes en que se emite**, no en el de la factura.
 - El email de una NC usa su propio asunto y texto (`TextoDelEmail::NOTA_DE_CREDITO`), no la
   plantilla del emisor, que está escrita para facturas.
+- **Nota hecha en la web de ARCA** (`POST comprobantes/{id}/nota-externa`): si la factura
+  se anuló desde Comprobantes en línea, se registra con punto de venta, número, fecha y
+  CAE. No llama a ARCA: nace Autorizada con `emitido_fuera = true` y es el mismo espejo de
+  la factura, así que anula y resta igual. **No tiene PDF ni email** (los tiene ARCA): lo
+  cortan la Policy `enviar`, `ComprobantePdfController`, `EnviadorDeFacturas` y la
+  exportación. Comprobantes en línea usa puntos de venta propios: si no está cargado se
+  crea **desactivado**, así no aparece para facturar. Descarta una NC de la app que no
+  llegó a autorizarse. Mismas condiciones que anular (Policy `anular`).
 - Nota de débito: no existe todavía. Sumarla es un caso más en `TipoComprobante` y el
   mismo circuito.
 

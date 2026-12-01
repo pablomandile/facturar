@@ -86,6 +86,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('comprobantes/{comprobante}/emitir', [ComprobanteController::class, 'emitir'])->name('comprobantes.emitir');
         // Arma la nota de crédito C por el total y la emite en el mismo paso.
         Route::post('comprobantes/{comprobante}/anular', [ComprobanteController::class, 'anular'])->name('comprobantes.anular');
+        // Una nota de crédito hecha en la web de ARCA: se registra, no se emite.
+        Route::post('comprobantes/{comprobante}/nota-externa', [ComprobanteController::class, 'registrarNotaExterna'])->name('comprobantes.nota-externa');
         Route::get('comprobantes/{comprobante}/pdf', [ComprobantePdfController::class, 'show'])->name('comprobantes.pdf');
         Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar'])->middleware('throttle:envios')->name('comprobantes.enviar');
         Route::delete('comprobantes/{comprobante}', [ComprobanteController::class, 'destroy'])->name('comprobantes.destroy');

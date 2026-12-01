@@ -53,6 +53,7 @@ use LogicException;
  * @property string $moneda
  * @property string $cotizacion
  * @property EstadoComprobante $estado
+ * @property bool $emitido_fuera
  * @property string|null $cae
  * @property CarbonImmutable|null $cae_vencimiento
  * @property array{observaciones?: list<array{codigo: int, mensaje: string}>, errores?: list<array{codigo: int, mensaje: string}>, eventos?: list<array{codigo: int, mensaje: string}>, mensaje?: string}|null $respuesta_arca
@@ -93,6 +94,7 @@ class Comprobante extends Model
         'intentos' => 0,
         'estado' => 'borrador',
         'enviar_al_autorizar' => false,
+        'emitido_fuera' => false,
     ];
 
     protected function casts(): array
@@ -118,6 +120,7 @@ class Comprobante extends Model
             'enviado_en' => 'datetime',
             'autorizado_en' => 'datetime',
             'enviar_al_autorizar' => 'boolean',
+            'emitido_fuera' => 'boolean',
         ];
     }
 

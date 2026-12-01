@@ -4,6 +4,7 @@ import ComprobanteController from '@/actions/App/Http/Controllers/ComprobanteCon
 import ComprobantePdfController from '@/actions/App/Http/Controllers/ComprobantePdfController';
 import EnviarPorEmail from '@/components/comprobantes/EnviarPorEmail.vue';
 import EstadoBadge from '@/components/comprobantes/EstadoBadge.vue';
+import RegistrarNotaExterna from '@/components/comprobantes/RegistrarNotaExterna.vue';
 import { Button } from '@/components/ui/button';
 import Seccion from '@/components/Seccion.vue';
 import { fechaCorta, fechaYHora } from '@/lib/fechas';
@@ -21,6 +22,8 @@ const props = defineProps<{
     };
     /** Solo en una autorizada: el diálogo de envío y el historial. */
     email: EmailDeFactura | null;
+    /** Hoy, en fecha fiscal: tope de la nota hecha en ARCA. */
+    hoy: string;
 }>();
 
 defineOptions({
@@ -85,6 +88,10 @@ function anular(): void {
                 class="font-medium underline underline-offset-4"
                 >{{ comprobante.asociado.etiqueta }}</Link
             >.
+            <template v-if="comprobante.emitido_fuera">
+                Se hizo en la web de ARCA y acá solo está registrada: el PDF lo
+                descargás desde ARCA.
+            </template>
         </p>
         <p
             v-else-if="comprobante.anulada && comprobante.nota_de_credito"
@@ -268,7 +275,13 @@ function anular(): void {
         </Seccion>
 
         <div class="flex flex-wrap gap-2">
-            <Button v-if="comprobante.estado === 'autorizado'" as-child>
+            <Button
+                v-if="
+                    comprobante.estado === 'autorizado' &&
+                    !comprobante.emitido_fuera
+                "
+                as-child
+            >
                 <a
                     :href="ComprobantePdfController.show.url(comprobante.id)"
                     download
@@ -311,6 +324,12 @@ function anular(): void {
             >
                 Anular con nota de crédito
             </Button>
+            <RegistrarNotaExterna
+                v-if="puede.anular"
+                :factura-id="comprobante.id"
+                :desde="comprobante.fecha_emision"
+                :hoy="hoy"
+            />
             <Button v-if="puede.borrar" variant="ghost" @click="borrar">
                 Borrar
             </Button>

@@ -92,6 +92,8 @@ export type ComprobanteDetalle = {
         mensaje?: string;
     } | null;
     es_nota_de_credito: boolean;
+    /** Hecha en la web de ARCA y registrada acá: sin PDF ni email. */
+    emitido_fuera: boolean;
     /** En una nota de crédito: la factura que anula. */
     asociado: ReferenciaComprobante | null;
     /** En una factura: su nota de crédito, autorizada o en curso. */

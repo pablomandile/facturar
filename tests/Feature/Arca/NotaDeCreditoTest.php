@@ -255,3 +255,82 @@ describe('PDF y email', function () {
             ->and($texto->para($nota))->toContain('que anula la factura C 00003-00000042');
     });
 });
+
+describe('registrar una nota hecha en la web de ARCA', function () {
+    function datosNotaExterna(array $cambios = []): array
+    {
+        return [
+            'punto_de_venta' => '2',
+            'numero' => '15',
+            'fecha' => (new RelojFiscal)->hoy()->toDateString(),
+            'cae' => '86461234567890',
+            ...$cambios,
+        ];
+    }
+
+    it('la registra autorizada, sin llamar a ARCA, y la factura queda anulada', function () {
+        $factura = facturaAutorizada();
+
+        $this->post(route('comprobantes.nota-externa', $factura), datosNotaExterna())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('comprobantes.show', laNota()));
+
+        $nota = laNota();
+        expect($nota)
+            ->estado->toBe(EstadoComprobante::Autorizado)
+            ->emitido_fuera->toBeTrue()
+            ->numero->toBe(15)
+            ->cae->toBe('86461234567890')
+            ->importe_total->toBe(150_000)
+            ->comprobante_asociado_id->toBe($factura->id)
+            ->and($nota->numeroCompleto())->toBe('00002-00000015');
+
+        // El punto de venta de Comprobantes en línea queda cargado, pero apagado.
+        expect(PuntoDeVenta::query()->where('numero', 2)->sole()->activo)->toBeFalse();
+        $this->arca->wsfe->assertNoLlamo('FECAESolicitar');
+
+        $this->get(route('comprobantes.show', $factura))
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('comprobante.anulada', true)
+                ->where('puede.anular', false));
+
+        // Sin PDF ni email: esos los tiene ARCA.
+        $this->get(route('comprobantes.show', $nota))
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('comprobante.emitido_fuera', true)
+                ->where('puede.enviar', false)
+                ->where('email', null));
+        $this->get(route('comprobantes.pdf', $nota))->assertNotFound();
+    });
+
+    it('descarta una nota de la app que había quedado rechazada', function () {
+        respondeArcaParaLaNota(resultado: 'R');
+        $factura = facturaAutorizada();
+        $this->post(route('comprobantes.anular', $factura));
+
+        $this->post(route('comprobantes.nota-externa', $factura), datosNotaExterna());
+
+        expect(laNota())->emitido_fuera->toBeTrue()->estado->toBe(EstadoComprobante::Autorizado);
+    });
+
+    it('valida los datos y no deja registrar dos veces la misma', function () {
+        $factura = facturaAutorizada();
+        $otra = facturaAutorizada(numero: 43);
+
+        $this->post(route('comprobantes.nota-externa', $factura), datosNotaExterna([
+            'cae' => '123',
+            'fecha' => $factura->fecha_emision->subDay()->toDateString(),
+        ]))->assertSessionHasErrors(['cae', 'fecha']);
+
+        $this->post(route('comprobantes.nota-externa', $factura), datosNotaExterna())->assertSessionHasNoErrors();
+        $this->post(route('comprobantes.nota-externa', $otra), datosNotaExterna())->assertSessionHasErrors('numero');
+    });
+
+    it('no se registra para una factura ya anulada', function () {
+        respondeArcaParaLaNota();
+        $factura = facturaAutorizada();
+        $this->post(route('comprobantes.anular', $factura));
+
+        $this->post(route('comprobantes.nota-externa', $factura), datosNotaExterna())->assertForbidden();
+    });
+});

@@ -84,6 +84,10 @@ class EnviadorDeFacturas
             throw new EnvioNoPermitido('Solo se envían facturas autorizadas por ARCA.');
         }
 
+        if ($comprobante->emitido_fuera) {
+            throw new EnvioNoPermitido('Ese comprobante se hizo en la web de ARCA: la app no tiene su PDF.');
+        }
+
         if ($para === [] || count($para) > self::DESTINATARIOS_MAXIMOS) {
             throw new EnvioNoPermitido('Indicá entre una y '.self::DESTINATARIOS_MAXIMOS.' direcciones.');
         }
