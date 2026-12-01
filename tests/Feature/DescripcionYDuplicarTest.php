@@ -147,7 +147,7 @@ describe('la descripción de un ítem', function () {
         $comprobante = facturaDeOctubre();
         $comprobante->items()->update(['descripcion' => "Línea uno\n<b>Línea dos</b>"]);
 
-        $html = view('pdf.factura-c', app(GeneradorDePdf::class)->datos($comprobante->fresh()))->render();
+        $html = view('pdf.comprobante-c', app(GeneradorDePdf::class)->datos($comprobante->fresh()))->render();
 
         expect($html)->toContain('Línea uno<br />')
             ->toContain('&lt;b&gt;Línea dos&lt;/b&gt;');

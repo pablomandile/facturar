@@ -83,6 +83,28 @@ class ComprobanteFactory extends Factory
         return $this->state(['importe_neto' => $centavos, 'importe_total' => $centavos]);
     }
 
+    /**
+     * La nota de crédito C que anula `$factura`, con su mismo total y
+     * receptor (lo que arma ArmadorDeComprobantes::notaDeCreditoPara).
+     */
+    public function notaDeCreditoDe(Comprobante $factura): static
+    {
+        return $this->state([
+            'emisor_id' => $factura->emisor_id,
+            'punto_de_venta_id' => $factura->punto_de_venta_id,
+            'ambiente' => $factura->ambiente,
+            'tipo' => TipoComprobante::NotaDeCreditoC,
+            'comprobante_asociado_id' => $factura->id,
+            'concepto' => $factura->concepto,
+            'receptor_tipo_documento' => $factura->receptor_tipo_documento,
+            'receptor_numero_documento' => $factura->receptor_numero_documento,
+            'receptor_nombre' => $factura->receptor_nombre,
+            'receptor_condicion_iva' => $factura->receptor_condicion_iva,
+            'importe_neto' => $factura->importe_neto,
+            'importe_total' => $factura->importe_total,
+        ]);
+    }
+
     public function autorizado(int $numero, string $cae = '76461234567890'): static
     {
         return $this->state([

@@ -228,7 +228,7 @@ describe('lo que frena antes de llamar a ARCA', function () {
         $lock = Cache::lock("arca:emision:{$this->emisor->id}:homologacion:3:11", 120);
         $lock->get();
 
-        expect(fn () => emitir(borrador()))->toThrow(EmisionBloqueada::class, 'otra factura emitiéndose');
+        expect(fn () => emitir(borrador()))->toThrow(EmisionBloqueada::class, 'otro comprobante emitiéndose');
 
         $lock->release();
     });
@@ -238,7 +238,7 @@ describe('lo que frena antes de llamar a ARCA', function () {
         $this->arca->wsfe->responder('FECompUltimoAutorizado', RespuestasArca::ultimoAutorizado(5, 3));
         $comprobante = borrador();
 
-        expect(fn () => emitir($comprobante))->toThrow(EmisionBloqueada::class, 'la última factura de este punto de venta es la 5');
+        expect(fn () => emitir($comprobante))->toThrow(EmisionBloqueada::class, 'el último comprobante de este tipo en este punto de venta es el 5');
         expect($comprobante->fresh()?->estado)->toBe(EstadoComprobante::Borrador);
         $this->arca->wsfe->assertNoLlamo('FECAESolicitar');
     });
@@ -268,7 +268,7 @@ describe('lo que frena antes de llamar a ARCA', function () {
         $this->arca->wsfe->responder('FECompUltimoAutorizado', RespuestasArca::ultimoAutorizado(7, 3));
 
         expect(fn () => emitir(borrador(['fecha_emision' => (new RelojFiscal)->hoy()->subDay()->toDateString()])))
-            ->toThrow(ComprobanteNoEmitible::class, 'anterior a la de la última factura');
+            ->toThrow(ComprobanteNoEmitible::class, 'anterior a la del último comprobante');
     });
 
     it('un punto de venta de otro ambiente', function () {

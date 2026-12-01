@@ -16,6 +16,8 @@ const props = defineProps<{
         emitir: boolean;
         borrar: boolean;
         enviar: boolean;
+        duplicar: boolean;
+        anular: boolean;
     };
     /** Solo en una autorizada: el diálogo de envío y el historial. */
     email: EmailDeFactura | null;
@@ -30,9 +32,27 @@ defineOptions({
 });
 
 function borrar(): void {
+    const pregunta = props.comprobante.es_nota_de_credito
+        ? '¿Borrar esta nota de crédito? La factura queda sin anular.'
+        : '¿Borrar este borrador?';
+
     router.delete(ComprobanteController.destroy.url(props.comprobante.id), {
-        onBefore: () => confirm('¿Borrar este borrador?'),
+        onBefore: () => confirm(pregunta),
     });
+}
+
+/*
+ * Anular: arma la nota de crédito C por el total y la emite en el mismo paso.
+ * Si ya había una rechazada o con error, la vuelve a emitir.
+ */
+function anular(): void {
+    const pregunta = `Se va a emitir en ARCA una nota de crédito C por $ ${props.comprobante.total} que anula la factura ${props.comprobante.numero}. No se puede deshacer. ¿Seguir?`;
+
+    router.post(
+        ComprobanteController.anular.url(props.comprobante.id),
+        {},
+        { onBefore: () => confirm(pregunta) },
+    );
 }
 </script>
 
@@ -53,6 +73,47 @@ function borrar(): void {
                 comprobante.ambiente
             }}</span>
         </header>
+
+        <p
+            v-if="comprobante.asociado"
+            class="rounded-lg border p-4 text-sm"
+            data-test="aviso-asociado"
+        >
+            Anula la
+            <Link
+                :href="ComprobanteController.show(comprobante.asociado.id)"
+                class="font-medium underline underline-offset-4"
+                >{{ comprobante.asociado.etiqueta }}</Link
+            >.
+        </p>
+        <p
+            v-else-if="comprobante.anulada && comprobante.nota_de_credito"
+            class="rounded-lg border border-amber-600/40 p-4 text-sm"
+            data-test="aviso-anulada"
+        >
+            <span class="font-medium">Anulada</span> por la
+            <Link
+                :href="
+                    ComprobanteController.show(comprobante.nota_de_credito.id)
+                "
+                class="font-medium underline underline-offset-4"
+                >{{ comprobante.nota_de_credito.etiqueta }}</Link
+            >.
+        </p>
+        <p
+            v-else-if="comprobante.nota_de_credito"
+            class="rounded-lg border p-4 text-sm"
+            data-test="aviso-nota-en-curso"
+        >
+            Tiene una nota de crédito sin autorizar:
+            <Link
+                :href="
+                    ComprobanteController.show(comprobante.nota_de_credito.id)
+                "
+                class="font-medium underline underline-offset-4"
+                >verla</Link
+            >.
+        </p>
 
         <section
             v-if="comprobante.estado === 'autorizado'"
@@ -235,12 +296,20 @@ function borrar(): void {
                 >
             </Button>
             <!-- Una factura nueva a partir de esta: la del mes que viene. -->
-            <Button variant="outline" as-child>
+            <Button v-if="puede.duplicar" variant="outline" as-child>
                 <Link
                     :href="ComprobanteController.duplicar(comprobante.id)"
                     data-test="duplicar"
                     >Duplicar</Link
                 >
+            </Button>
+            <Button
+                v-if="puede.anular"
+                variant="outline"
+                data-test="anular"
+                @click="anular"
+            >
+                Anular con nota de crédito
             </Button>
             <Button v-if="puede.borrar" variant="ghost" @click="borrar">
                 Borrar

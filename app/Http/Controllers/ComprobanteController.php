@@ -50,6 +50,7 @@ class ComprobanteController extends Controller
 
         $comprobantes = Comprobante::query()
             ->with('puntoDeVenta')
+            ->withExists(['notasDeCredito as anulada' => fn ($consulta) => $consulta->where('estado', EstadoComprobante::Autorizado->value)])
             ->where('emisor_id', $emisor->id)
             ->where('ambiente', $emisor->ambiente->value)
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado?->value))
@@ -59,8 +60,11 @@ class ComprobanteController extends Controller
             ->withQueryString()
             ->through(fn (Comprobante $comprobante): array => [
                 'id' => $comprobante->id,
+                'tipo_corto' => $comprobante->tipo->abreviatura(),
+                'tipo' => $comprobante->tipo->etiqueta(),
                 'numero' => $comprobante->numeroCompleto(),
                 'tiene_numero' => $comprobante->numero !== null,
+                'anulada' => (bool) $comprobante->getAttribute('anulada'),
                 'fecha' => $comprobante->fecha_emision->toDateString(),
                 'receptor' => $comprobante->receptor_nombre,
                 'total' => Dinero::formatear($comprobante->importe_total),
@@ -132,19 +136,23 @@ class ComprobanteController extends Controller
         return to_route('comprobantes.show', $comprobante);
     }
 
-    public function show(Comprobante $comprobante): Response
+    public function show(Request $peticion, Comprobante $comprobante): Response
     {
         $this->authorize('view', $comprobante);
-        $comprobante->load(['items', 'puntoDeVenta', 'emisor.usuario', 'cliente', 'envios']);
+        $comprobante->load(['items', 'puntoDeVenta', 'emisor.usuario', 'cliente', 'envios', 'asociado.puntoDeVenta', 'notasDeCredito.puntoDeVenta']);
         $autorizado = $comprobante->estado === EstadoComprobante::Autorizado;
+        $usuario = $peticion->user();
+        assert($usuario instanceof User);
 
         return Inertia::render('comprobantes/Detalle', [
             'comprobante' => $this->detalle($comprobante),
             'puede' => [
-                'editar' => $comprobante->estado->esEditable(),
+                'editar' => $usuario->can('update', $comprobante),
                 'emitir' => $comprobante->estado->esEmitible(),
                 'borrar' => $comprobante->estado->esEditable(),
                 'enviar' => $autorizado,
+                'duplicar' => $usuario->can('duplicar', $comprobante),
+                'anular' => $usuario->can('anular', $comprobante),
             ],
             'email' => $autorizado ? $this->datosDelEmail($comprobante) : null,
         ]);
@@ -173,7 +181,7 @@ class ComprobanteController extends Controller
      */
     public function duplicar(Request $peticion, Comprobante $comprobante): Response
     {
-        $this->authorize('view', $comprobante);
+        $this->authorize('duplicar', $comprobante);
         $comprobante->load('items');
 
         $emisor = $this->emisorDe($peticion);
@@ -289,12 +297,27 @@ class ComprobanteController extends Controller
         return $this->emitirYAvisar($comprobante);
     }
 
+    /**
+     * Anula una factura autorizada con una nota de crédito C por el total, y
+     * la emite en el mismo paso. Si ya había una nota en borrador, rechazada
+     * o con error, emite esa en vez de armar otra: una sola por factura.
+     */
+    public function anular(Comprobante $comprobante): RedirectResponse
+    {
+        $this->authorize('anular', $comprobante);
+        $comprobante->load(['items', 'notasDeCredito']);
+
+        $nota = $comprobante->notaDeCreditoViva() ?? $this->armador->notaDeCreditoPara($comprobante);
+
+        return $this->emitirYAvisar($nota);
+    }
+
     public function destroy(Comprobante $comprobante): RedirectResponse
     {
         $this->authorize('delete', $comprobante);
         $comprobante->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Se borró el borrador.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $comprobante->tipo->esNotaDeCredito() ? 'Se borró la nota de crédito.' : 'Se borró el borrador.']);
 
         return to_route('comprobantes.index');
     }
@@ -314,7 +337,7 @@ class ComprobanteController extends Controller
         );
 
         Inertia::flash('toast', $envio->enviado
-            ? ['type' => 'success', 'message' => 'Factura enviada a '.implode(', ', $envio->destinatarios).'.']
+            ? ['type' => 'success', 'message' => $comprobante->tipo->etiqueta().' enviada a '.implode(', ', $envio->destinatarios).'.']
             : ['type' => 'error', 'message' => 'No se pudo enviar el email. Probá de nuevo en un rato.']);
 
         return to_route('comprobantes.show', $comprobante);
@@ -372,7 +395,7 @@ class ComprobanteController extends Controller
      */
     private function avisoDeAutorizacion(Comprobante $comprobante): array
     {
-        $autorizada = "Factura {$comprobante->numeroCompleto()} autorizada por ARCA. CAE {$comprobante->cae}.";
+        $autorizada = "{$comprobante->tipo->etiqueta()} {$comprobante->numeroCompleto()} autorizada por ARCA. CAE {$comprobante->cae}.";
         $envio = $comprobante->enviar_al_autorizar ? $comprobante->envios()->first() : null;
 
         return match (true) {
@@ -458,6 +481,22 @@ class ComprobanteController extends Controller
             'cae_vencimiento' => $comprobante->cae_vencimiento?->toDateString(),
             'observaciones' => $comprobante->observaciones,
             'respuesta_arca' => $comprobante->respuesta_arca,
+            'es_nota_de_credito' => $comprobante->tipo->esNotaDeCredito(),
+            // La factura que anula esta nota de crédito.
+            'asociado' => self::referencia($comprobante->asociado),
+            // La nota de crédito de esta factura: autorizada ("anulada") o en curso.
+            'nota_de_credito' => self::referencia($comprobante->notaDeCreditoViva()),
+            'anulada' => $comprobante->notaDeCreditoAutorizada() !== null,
+        ];
+    }
+
+    /** @return array{id: int, etiqueta: string, estado: string}|null */
+    private static function referencia(?Comprobante $otro): ?array
+    {
+        return $otro === null ? null : [
+            'id' => $otro->id,
+            'etiqueta' => "{$otro->tipo->etiqueta()} {$otro->numeroCompleto()}",
+            'estado' => $otro->estado->value,
         ];
     }
 

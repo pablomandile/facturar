@@ -34,6 +34,22 @@ class TextoDelEmail
         {razon_social}
         TEXTO;
 
+    /*
+     * La nota de crédito tiene su propio texto: la plantilla del emisor está
+     * escrita para facturas ("te envío la factura…") y no se puede adivinar
+     * cómo adaptarla. {factura} es el número de la factura que anula.
+     */
+    public const ASUNTO_NOTA_DE_CREDITO = 'Nota de crédito C {numero} — {razon_social}';
+
+    public const NOTA_DE_CREDITO = <<<'TEXTO'
+        Hola, {alias}:
+
+        Te envío la nota de crédito C {numero} del {fecha}, por {importe}, que anula la factura C {factura}. Va adjunta en PDF.
+
+        Saludos,
+        {razon_social}
+        TEXTO;
+
     /**
      * Los marcadores con un ejemplo, para la pantalla donde se edita.
      *
@@ -58,6 +74,10 @@ class TextoDelEmail
 
     public function para(Comprobante $comprobante): string
     {
+        if ($comprobante->tipo->esNotaDeCredito()) {
+            return $this->completar(self::NOTA_DE_CREDITO, $comprobante);
+        }
+
         $plantilla = trim((string) $comprobante->emisor->plantilla_email);
 
         return $this->completar($plantilla === '' ? self::POR_DEFECTO : $plantilla, $comprobante);
@@ -66,6 +86,10 @@ class TextoDelEmail
     /** El asunto: el del emisor o el de por defecto, en una sola línea. */
     public function asuntoPara(Comprobante $comprobante): string
     {
+        if ($comprobante->tipo->esNotaDeCredito()) {
+            return self::unaLinea($this->completar(self::ASUNTO_NOTA_DE_CREDITO, $comprobante));
+        }
+
         $plantilla = trim((string) $comprobante->emisor->asunto_email);
 
         return self::unaLinea($this->completar($plantilla === '' ? self::ASUNTO_POR_DEFECTO : $plantilla, $comprobante));
@@ -97,6 +121,7 @@ class TextoDelEmail
             'vencimiento' => self::fecha($comprobante->fecha_vto_pago),
             'cae' => (string) $comprobante->cae,
             'razon_social' => $comprobante->emisor->razon_social,
+            'factura' => (string) $comprobante->asociado?->numeroCompleto(),
         ];
 
         return (string) preg_replace_callback(

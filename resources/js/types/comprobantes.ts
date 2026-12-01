@@ -7,7 +7,12 @@ export type EstadoComprobante =
 
 export type FilaComprobante = {
     id: number;
+    /** "FC" o "NC". */
+    tipo_corto: string;
+    tipo: string;
     numero: string;
+    /** Factura con una nota de crédito autorizada. */
+    anulada: boolean;
     tiene_numero: boolean;
     fecha: string;
     receptor: string;
@@ -42,6 +47,13 @@ export type ComprobanteEditable = ComprobanteBase & {
 };
 
 export type ObservacionArca = { codigo: number; mensaje: string };
+
+/** Otro comprobante relacionado: la factura de una NC, o la NC de una factura. */
+export type ReferenciaComprobante = {
+    id: number;
+    etiqueta: string;
+    estado: EstadoComprobante;
+};
 
 export type ComprobanteDetalle = {
     id: number;
@@ -79,6 +91,13 @@ export type ComprobanteDetalle = {
         eventos?: ObservacionArca[];
         mensaje?: string;
     } | null;
+    es_nota_de_credito: boolean;
+    /** En una nota de crédito: la factura que anula. */
+    asociado: ReferenciaComprobante | null;
+    /** En una factura: su nota de crédito, autorizada o en curso. */
+    nota_de_credito: ReferenciaComprobante | null;
+    /** La factura tiene una nota de crédito autorizada. */
+    anulada: boolean;
 };
 
 export type EnvioPorEmail = {

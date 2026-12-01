@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Arca;
 
+use App\Enums\Arca\TipoComprobante;
 use App\Enums\EstadoComprobante;
 use App\Events\ComprobanteAutorizado;
 use App\Exceptions\Arca\ComprobanteNoEmitible;
@@ -63,7 +64,7 @@ class EmisorDeComprobantes
      */
     public function emitir(Comprobante $comprobante): Comprobante
     {
-        $comprobante->loadMissing(['emisor', 'puntoDeVenta', 'items']);
+        $comprobante->loadMissing(['emisor', 'puntoDeVenta', 'items', 'asociado.puntoDeVenta']);
         $this->validar($comprobante);
         $this->tickets->obtener($comprobante->emisor);
 
@@ -80,6 +81,10 @@ class EmisorDeComprobantes
 
             try {
                 $this->sinPendientes($comprobante);
+
+                if ($comprobante->tipo->esNotaDeCredito()) {
+                    $this->sinOtraNotaDeCredito($comprobante);
+                }
 
                 return $this->enviar($comprobante, reintentarSiNoEsElProximo: true);
             } finally {
@@ -153,6 +158,52 @@ class EmisorDeComprobantes
         $tope = $comprobante->emisor->topeConsumidorFinal();
         if ($comprobante->esConsumidorFinalSinIdentificar() && $comprobante->importe_total >= $tope) {
             throw ComprobanteNoEmitible::consumidorFinalSobreElTope($tope);
+        }
+
+        if ($comprobante->tipo->esNotaDeCredito()) {
+            $this->validarAsociado($comprobante);
+        }
+    }
+
+    /**
+     * Una nota de crédito anula **entera** una factura C autorizada del mismo
+     * emisor y ambiente, con fecha igual o posterior. Sin esto ARCA la
+     * aceptaría igual en algunos casos, y quedaría una NC que no cierra.
+     */
+    private function validarAsociado(Comprobante $nota): void
+    {
+        $factura = $nota->asociado;
+
+        if ($factura === null
+            || $factura->tipo !== TipoComprobante::FacturaC
+            || $factura->estado !== EstadoComprobante::Autorizado
+            || $factura->emisor_id !== $nota->emisor_id
+            || $factura->ambiente !== $nota->emisor->ambiente
+            || $factura->numero === null) {
+            throw ComprobanteNoEmitible::asociadoInvalido();
+        }
+
+        if ($nota->importe_total !== $factura->importe_total) {
+            throw ComprobanteNoEmitible::importeDistintoDelAsociado();
+        }
+
+        if ($nota->fecha_emision->lt($factura->fecha_emision)) {
+            throw ComprobanteNoEmitible::anteriorAlAsociado($nota->fecha_emision, $factura->fecha_emision);
+        }
+    }
+
+    /** Dentro del lock: una sola nota de crédito autorizada (o en vuelo) por factura. */
+    private function sinOtraNotaDeCredito(Comprobante $nota): void
+    {
+        $hayOtra = Comprobante::query()
+            ->where('comprobante_asociado_id', $nota->comprobante_asociado_id)
+            ->where('tipo', TipoComprobante::NotaDeCreditoC->value)
+            ->whereIn('estado', [EstadoComprobante::Autorizado->value, EstadoComprobante::Pendiente->value])
+            ->whereKeyNot($nota->id)
+            ->exists();
+
+        if ($hayOtra) {
+            throw EmisionBloqueada::yaAnulada();
         }
     }
 
@@ -285,13 +336,13 @@ class EmisorDeComprobantes
         );
 
         if ($consultado === null) {
-            $this->marcarError($comprobante, 'ARCA no recibió la factura. Podés volver a emitirla.');
+            $this->marcarError($comprobante, 'ARCA no recibió el comprobante. Podés volver a emitirlo.');
 
             return;
         }
 
         if (! $this->coincide($comprobante, $consultado) || $consultado->cae === null) {
-            $this->marcarError($comprobante, "ARCA tiene otra factura con el número {$comprobante->numero}. Volvé a emitir para tomar el siguiente.");
+            $this->marcarError($comprobante, "ARCA tiene otro comprobante con el número {$comprobante->numero}. Volvé a emitir para tomar el siguiente.");
 
             return;
         }

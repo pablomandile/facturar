@@ -13,7 +13,7 @@ class ConsultarCommand extends Command
 {
     use ResuelveEmisor;
 
-    protected $signature = 'arca:consultar {emisor : id o CUIT} {punto-de-venta : número} {numero : número de comprobante}';
+    protected $signature = 'arca:consultar {emisor : id o CUIT} {punto-de-venta : número} {numero : número de comprobante} {--tipo=11 : código del comprobante (11 factura C, 13 nota de crédito C)}';
 
     protected $description = 'Consulta FECompConsultar para una factura C';
 
@@ -23,7 +23,7 @@ class ConsultarCommand extends Command
             $emisor = $this->emisor();
             $this->encabezado($emisor);
 
-            $comprobante = $wsfe->consultar($emisor, (int) $this->argument('punto-de-venta'), TipoComprobante::FacturaC, (int) $this->argument('numero'));
+            $comprobante = $wsfe->consultar($emisor, (int) $this->argument('punto-de-venta'), TipoComprobante::from((int) $this->option('tipo')), (int) $this->argument('numero'));
 
             if ($comprobante === null) {
                 $this->warn('ARCA no tiene ese comprobante.');

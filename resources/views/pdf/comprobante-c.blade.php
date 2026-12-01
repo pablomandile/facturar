@@ -12,7 +12,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Factura C {{ $numero }}</title>
+    <title>{{ $comprobante->tipo->etiqueta() }} {{ $numero }}</title>
     <style>
         @page { margin: 23pt 14pt 330pt 15pt; }
         /* Helvetica no se embebe y solo tiene Windows-1252 (acentos, eñes, °, º, €):
@@ -98,7 +98,7 @@
             <td class="mitad linea"></td>
             <td class="mitad"></td>
             <td class="der">
-                <div class="tipo">FACTURA</div>
+                <div class="tipo">{{ $comprobante->tipo->titulo() }}</div>
                 <div class="renglon"><b>Punto de Venta:</b> <b class="grande">{{ $punto }}</b> &nbsp;&nbsp;&nbsp;&nbsp; <b>Comp. Nro:</b> <b class="grande">{{ $numeroSolo }}</b></div>
                 <div class="renglon" style="margin-top: 4pt"><b>Fecha de Emisión:</b> <b class="grande">{{ $comprobante->fecha_emision->format('d/m/Y') }}</b></div>
                 <div class="renglon" style="margin-top: 11pt"><b>CUIT:</b> {{ $emisor['cuit'] }}</div>
@@ -111,9 +111,18 @@
     </table>
 
     <div class="letra">
-        <div class="c">C</div>
+        <div class="c">{{ $comprobante->tipo->clase() }}</div>
         <div class="cod">COD. {{ str_pad((string) $comprobante->tipo->value, 3, '0', STR_PAD_LEFT) }}</div>
     </div>
+
+    @if ($asociado)
+        {{-- La factura que anula esta nota de crédito (CbtesAsoc en ARCA). --}}
+        <table class="periodo">
+            <tr>
+                <td style="padding-left: 6pt"><b>Comprobante asociado:</b> &nbsp;{{ $asociado }}</td>
+            </tr>
+        </table>
+    @endif
 
     @if ($comprobante->concepto->exigeFechasDeServicio())
         <table class="periodo">
@@ -188,7 +197,7 @@
     <img class="fijo qr" src="{{ $qr }}" alt="Código QR de ARCA">
     <img class="fijo logo" src="{{ $logoArca }}" alt="ARCA">
     <div class="fijo autorizado">Comprobante Autorizado</div>
-    <div class="fijo leyenda">Esta factura puede verificarse escaneando el código QR en el sitio de ARCA.</div>
+    <div class="fijo leyenda">Este comprobante puede verificarse escaneando el código QR en el sitio de ARCA.</div>
     {{-- "Pág. 1/1" lo escribe GeneradorDePdf: CSS no tiene el total de páginas. --}}
     <table class="fijo cae">
         <tr><td class="rotulo">CAE N°:</td><td>{{ $comprobante->cae }}</td></tr>

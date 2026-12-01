@@ -88,10 +88,22 @@ defineProps<{
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">{{ fila.receptor }}</p>
                         <p class="font-mono text-sm text-muted-foreground">
+                            <abbr :title="fila.tipo" class="no-underline">{{
+                                fila.tipo_corto
+                            }}</abbr>
                             {{ fila.numero }} · {{ fechaCorta(fila.fecha) }}
                         </p>
                     </div>
-                    <span class="tabular-nums">$ {{ fila.total }}</span>
+                    <span class="tabular-nums"
+                        >{{ fila.tipo_corto === 'NC' ? '−' : '' }}$
+                        {{ fila.total }}</span
+                    >
+                    <span
+                        v-if="fila.anulada"
+                        class="rounded-md border border-amber-600/40 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+                        data-test="anulada"
+                        >Anulada</span
+                    >
                     <EstadoBadge
                         :estado="fila.estado"
                         :etiqueta="fila.estado_etiqueta"

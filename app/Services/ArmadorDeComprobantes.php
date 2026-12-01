@@ -14,6 +14,7 @@ use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\ComprobanteItem;
 use App\Models\Emisor;
+use App\Services\Arca\RelojFiscal;
 use App\Support\Dinero;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ArmadorDeComprobantes
 {
+    public function __construct(private readonly RelojFiscal $reloj) {}
+
     /**
      * @param  array{punto_de_venta_id: int, cliente_id?: int|null, concepto: int, fecha_emision: string, fecha_servicio_desde?: string|null, fecha_servicio_hasta?: string|null, fecha_vto_pago?: string|null, observaciones?: string|null, enviar_al_autorizar?: bool, items: list<array{descripcion: string, cantidad: string, unidad?: string|null, precio_unitario: string}>}  $datos
      */
@@ -74,6 +77,57 @@ class ArmadorDeComprobantes
             $comprobante->save();
 
             return $comprobante;
+        });
+    }
+
+    /**
+     * La nota de crédito C que anula **entera** una factura autorizada, en
+     * borrador. Copia todo de la factura, receptor incluido (no del cliente,
+     * que pudo cambiar): tiene que ser su espejo. Solo cambian la fecha (hoy)
+     * y el vencimiento del pago, que ARCA pide igual o posterior a la fecha.
+     */
+    public function notaDeCreditoPara(Comprobante $factura): Comprobante
+    {
+        return DB::transaction(function () use ($factura): Comprobante {
+            $hoy = $this->reloj->hoy()->toDateString();
+            $conServicios = $factura->concepto->exigeFechasDeServicio();
+
+            $nota = new Comprobante;
+            $nota->forceFill([
+                'emisor_id' => $factura->emisor_id,
+                'punto_de_venta_id' => $factura->punto_de_venta_id,
+                'cliente_id' => $factura->cliente_id,
+                'comprobante_asociado_id' => $factura->id,
+                'ambiente' => $factura->ambiente,
+                'tipo' => TipoComprobante::NotaDeCreditoC,
+                'concepto' => $factura->concepto,
+                'fecha_emision' => $hoy,
+                'fecha_servicio_desde' => $factura->fecha_servicio_desde,
+                'fecha_servicio_hasta' => $factura->fecha_servicio_hasta,
+                'fecha_vto_pago' => $conServicios ? $hoy : null,
+                'receptor_tipo_documento' => $factura->receptor_tipo_documento,
+                'receptor_numero_documento' => $factura->receptor_numero_documento,
+                'receptor_nombre' => $factura->receptor_nombre,
+                'receptor_condicion_iva' => $factura->receptor_condicion_iva,
+                'receptor_domicilio' => $factura->receptor_domicilio,
+                'moneda' => $factura->moneda,
+                'cotizacion' => $factura->cotizacion,
+                'enviar_al_autorizar' => $factura->enviar_al_autorizar,
+                'estado' => EstadoComprobante::Borrador,
+                'importe_neto' => 0,
+                'importe_total' => 0,
+            ]);
+            $nota->save();
+
+            foreach ($factura->items as $item) {
+                $nota->items()->create($item->only(['orden', 'descripcion', 'cantidad', 'unidad', 'precio_unitario', 'importe']));
+            }
+
+            $nota->load('items');
+            $nota->recalcular();
+            $nota->save();
+
+            return $nota;
         });
     }
 

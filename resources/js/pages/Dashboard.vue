@@ -28,10 +28,16 @@ defineProps<{
     configurado: boolean;
     pasos: PasosConfiguracion;
     ambiente?: string;
-    mes?: { nombre: string; total: string; cantidad: number };
+    mes?: {
+        nombre: string;
+        /** Facturas menos notas de crédito del mes. */
+        total: string;
+        cantidad: number;
+        notas_de_credito: number;
+    };
     certificado?: { vence: string | null; dias: number | null } | null;
     atencion?: { pendientes: number; con_problemas: number };
-    ultimas?: Omit<FilaComprobante, 'tiene_numero'>[];
+    ultimas?: Omit<FilaComprobante, 'tiene_numero' | 'tipo' | 'anulada'>[];
 }>();
 
 const titulos: Record<keyof PasosConfiguracion, string> = {
@@ -111,6 +117,14 @@ const titulos: Record<keyof PasosConfiguracion, string> = {
                                 ? 'factura autorizada'
                                 : 'facturas autorizadas'
                         }}
+                        <template v-if="mes.notas_de_credito">
+                            y {{ mes.notas_de_credito }}
+                            {{
+                                mes.notas_de_credito === 1
+                                    ? 'nota de crédito, que resta'
+                                    : 'notas de crédito, que restan'
+                            }}
+                        </template>
                     </CardContent>
                 </Card>
 
@@ -198,7 +212,7 @@ const titulos: Record<keyof PasosConfiguracion, string> = {
                                 }}</span>
                                 <span
                                     class="block font-mono text-xs text-muted-foreground"
-                                    >{{ fila.numero }} ·
+                                    >{{ fila.tipo_corto }} {{ fila.numero }} ·
                                     {{ fechaCorta(fila.fecha) }}</span
                                 >
                             </span>

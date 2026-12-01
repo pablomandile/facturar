@@ -122,13 +122,15 @@ class ExportadorDeDatos
                 'descripcion_habitual' => $c->plantilla_descripcion,
             ])->all(),
             'comprobantes' => $emisor === null ? [] : Comprobante::query()
-                ->with(['puntoDeVenta', 'items', 'envios'])
+                ->with(['puntoDeVenta', 'items', 'envios', 'asociado.puntoDeVenta'])
                 ->where('emisor_id', $emisor->id)
                 ->orderBy('id')
                 ->get()
                 ->map(fn (Comprobante $c): array => [
                     'tipo' => $c->tipo->etiqueta(),
                     'numero' => $c->numero === null ? null : $c->numeroCompleto(),
+                    // Nota de crédito: la factura que anula.
+                    'asociado' => $c->asociado === null ? null : "{$c->asociado->tipo->etiqueta()} {$c->asociado->numeroCompleto()}",
                     'ambiente' => $c->ambiente->value,
                     'estado' => $c->estado->value,
                     'concepto' => $c->concepto->etiqueta(),

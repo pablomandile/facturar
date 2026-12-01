@@ -18,6 +18,24 @@ it('a una cuenta nueva le muestra lo que falta configurar', function () {
             ->where('pasos.perfil', false));
 });
 
+it('las notas de crédito del mes restan, y no cuentan como facturas', function () {
+    $emisor = Emisor::factory()->create();
+    Certificado::factory()->vigente()->for($emisor)->create();
+    $punto = PuntoDeVenta::factory()->for($emisor)->create();
+    $hoy = (new RelojFiscal)->hoy()->toDateString();
+
+    $factura = Comprobante::factory()->paraPunto($punto)->autorizado(1)->conTotal(150_000)->create(['fecha_emision' => $hoy]);
+    Comprobante::factory()->paraPunto($punto)->autorizado(2)->conTotal(50_000)->create(['fecha_emision' => $hoy]);
+    Comprobante::factory()->notaDeCreditoDe($factura)->autorizado(1)->create(['fecha_emision' => $hoy]);
+
+    $this->actingAs($emisor->usuario)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $p) => $p
+            ->where('mes.total', '500,00')
+            ->where('mes.cantidad', 2)
+            ->where('mes.notas_de_credito', 1));
+});
+
 it('suma lo autorizado del mes y avisa lo que necesita atención', function () {
     $emisor = Emisor::factory()->create();
     Certificado::factory()->vigente()->for($emisor)->create(['valido_hasta' => now()->addDays(20)]);

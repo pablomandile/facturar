@@ -38,9 +38,8 @@ facturar con él.
 
 - Los datos de cada factura (receptor, ítems, importes, fechas, concepto) los cargás
   vos. **Revisalos antes de emitir.**
-- Una factura autorizada por ARCA **no se puede modificar ni borrar**: se corrige con
-  una nota de crédito. La app todavía no emite notas de crédito; mientras tanto se
-  hacen desde la web de ARCA.
+- Una factura autorizada por ARCA **no se puede modificar ni borrar**: se anula con
+  una nota de crédito, que la app emite por el total de la factura.
 - Los datos de tus clientes tenés que tenerlos legítimamente, para facturarles.
 - **Conservar tus comprobantes es obligación tuya.** La app no es la única copia que
   tendrías que tener: descargá los PDF.

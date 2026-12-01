@@ -135,7 +135,7 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
   Pendiente, Autorizado, Rechazado o Error. Cada resultado posible de ARCA tiene su test en
   `EmisionTest`.
 - Un comprobante **Autorizado no se modifica ni se borra**: lo impiden la Policy y un
-  `saving`/`deleting` en el modelo (se anula con nota de crédito, en una etapa posterior).
+  `saving`/`deleting` en el modelo (se anula con una nota de crédito, ver abajo).
 - `Comprobante` declara en `$attributes` los mismos defaults que la migración. Sin eso, un
   comprobante recién creado tenía `moneda` en null en memoria y se mandaba a ARCA sin
   `MonId`: los defaults de la base no llegan al modelo hasta releerlo.
@@ -158,11 +158,36 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
   arrancaba en consumidor final y la descripción se veía vacía hasta elegir el cliente.
 - `lib/importeEnLetras.ts`: centavos → "Dos millones … pesos con cero centavos". Apócope
   ("veintiún mil", "un peso") y "de" en millones exactos; lo cubren los tests de Vitest.
+- El importe en letras va **solo si la descripción habitual del cliente lo pide**
+  (`{importe_en_letras}`). No se agrega solo: se probó y se revirtió, porque cada cliente
+  decide en su plantilla si lo lleva.
 - La descripción de un ítem es `text`, hasta `ComprobanteItem::DESCRIPCION_MAXIMA` (1000),
   con `\n` (el request normaliza el `\r\n` del textarea). El PDF usa `nl2br(e(...))`.
 - **Duplicar** (`GET comprobantes/{id}/duplicar`) abre el formulario precargado y **no
   guarda nada**. Corre el período tantos meses como pasaron desde la emisión original (un
   mes completo sigue siendo un mes completo) y conserva los días de plazo del vencimiento.
+
+### Nota de crédito
+
+- **Solo anulación total**: la Nota de Crédito C (`CbteTipo 13`) es el espejo de la factura
+  — mismos ítems, importe, concepto, período y **receptor copiado de la factura**, no del
+  cliente. Cambian la fecha (hoy) y, en servicios, el vencimiento (hoy: ARCA lo pide ≥ CbteFch).
+  La arma `ArmadorDeComprobantes::notaDeCreditoPara()`.
+- Se crea **solo desde una factura autorizada** (`POST comprobantes/{id}/anular`), que la
+  arma y la emite en el mismo paso. `comprobante_asociado_id` apunta a la factura y va a
+  ARCA en **`CbtesAsoc`** (Tipo, PtoVta, Nro, Cuit del emisor, CbteFch).
+- **Numeración propia**: ARCA numera cada tipo por separado. El lock, `sinPendientes`, el
+  último autorizado y el UNIQUE ya están por `tipo`; no hay que tocarlos.
+- **"Anulada" es derivada**: la factura sigue Autorizada (no se modifica nunca); se ve
+  anulada si tiene una NC autorizada. **Una sola NC viva por factura**: la Policy `anular`
+  no deja crear otra, y `EmisorDeComprobantes` lo vuelve a controlar dentro del lock.
+  Una NC rechazada o con error se reintenta con el mismo botón o se borra, y eso libera
+  a la factura. Una NC no se edita ni se duplica.
+- La NC **resta en el panel en el mes en que se emite**, no en el de la factura.
+- El email de una NC usa su propio asunto y texto (`TextoDelEmail::NOTA_DE_CREDITO`), no la
+  plantilla del emisor, que está escrita para facturas.
+- Nota de débito: no existe todavía. Sumarla es un caso más en `TipoComprobante` y el
+  mismo circuito.
 
 ### Envío por email
 

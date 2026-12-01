@@ -16,6 +16,9 @@ use App\Models\Comprobante;
  * - CondicionIVAReceptorId siempre (obligatorio desde el 1/12/2026).
  * - Las fechas de servicio solo con concepto 2 o 3; con 1 ARCA las rechaza.
  * - Un comprobante por pedido (CantReg 1, CbteDesde = CbteHasta).
+ * - La nota de crédito C lleva la factura que anula en CbtesAsoc (tipo,
+ *   punto de venta, número, CUIT del emisor y fecha). Sirve el mismo armado:
+ *   ARCA la valida igual que una factura C.
  */
 class SerializadorDeFacturaC
 {
@@ -48,6 +51,19 @@ class SerializadorDeFacturaC
         $detalle['MonId'] = $comprobante->moneda;
         $detalle['MonCotiz'] = (float) $comprobante->cotizacion;
         $detalle['CondicionIVAReceptorId'] = $comprobante->receptor_condicion_iva->value;
+
+        $asociado = $comprobante->asociado;
+        if ($comprobante->tipo->esNotaDeCredito() && $asociado !== null) {
+            $detalle['CbtesAsoc'] = [
+                'CbteAsoc' => [[
+                    'Tipo' => $asociado->tipo->value,
+                    'PtoVta' => $asociado->puntoDeVenta->numero,
+                    'Nro' => $asociado->numero,
+                    'Cuit' => $comprobante->emisor->cuit,
+                    'CbteFch' => $this->reloj->ymd($asociado->fecha_emision),
+                ]],
+            ];
+        }
 
         return [
             'FeCabReq' => [

@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
- * Un comprobante (en la v1, una factura C).
+ * Un comprobante: una factura C o la nota de crédito C que la anula
+ * (`comprobante_asociado_id` apunta a la factura).
  *
  * **Nada es fillable.** Los datos del formulario los vuelca
  * `ArmadorDeComprobantes`; el número, el estado y el CAE los pone solo
@@ -32,6 +33,7 @@ use LogicException;
  * @property int $emisor_id
  * @property int $punto_de_venta_id
  * @property int|null $cliente_id
+ * @property int|null $comprobante_asociado_id
  * @property Ambiente $ambiente
  * @property TipoComprobante $tipo
  * @property Concepto $concepto
@@ -67,6 +69,8 @@ use LogicException;
  * @property-read Cliente|null $cliente
  * @property-read Collection<int, ComprobanteItem> $items
  * @property-read Collection<int, EnvioDeComprobante> $envios
+ * @property-read Comprobante|null $asociado
+ * @property-read Collection<int, Comprobante> $notasDeCredito
  */
 class Comprobante extends Model
 {
@@ -160,6 +164,42 @@ class Comprobante extends Model
     public function envios(): HasMany
     {
         return $this->hasMany(EnvioDeComprobante::class)->latest('id');
+    }
+
+    /**
+     * La factura que anula esta nota de crédito.
+     *
+     * @return BelongsTo<Comprobante, $this>
+     */
+    public function asociado(): BelongsTo
+    {
+        return $this->belongsTo(Comprobante::class, 'comprobante_asociado_id');
+    }
+
+    /** @return HasMany<Comprobante, $this> */
+    public function notasDeCredito(): HasMany
+    {
+        return $this->hasMany(Comprobante::class, 'comprobante_asociado_id')
+            ->where('tipo', TipoComprobante::NotaDeCreditoC->value)
+            ->latest('id');
+    }
+
+    /**
+     * La nota de crédito que anula esta factura, si ARCA ya la autorizó. La
+     * factura sigue Autorizada en la base: "anulada" se deriva de acá.
+     */
+    public function notaDeCreditoAutorizada(): ?Comprobante
+    {
+        return $this->notasDeCredito->firstWhere('estado', EstadoComprobante::Autorizado);
+    }
+
+    /**
+     * La nota de crédito en curso (o ya autorizada): una sola por factura. Una
+     * borrada no cuenta (SoftDeletes la saca de la relación).
+     */
+    public function notaDeCreditoViva(): ?Comprobante
+    {
+        return $this->notasDeCredito->first();
     }
 
     /** Totales desde los ítems. Factura C: sin IVA discriminado, sin tributos en la v1. */

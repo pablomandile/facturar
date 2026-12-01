@@ -123,7 +123,7 @@ describe('el formato de la factura de ARCA', function () {
             ->and(GeneradorDePdf::cantidad('1.1250'))->toBe('1,125');
 
         $comprobante = Comprobante::factory()->paraPunto($this->punto)->autorizado(1)->create();
-        $html = view('pdf.factura-c', app(GeneradorDePdf::class)->datos($comprobante))->render();
+        $html = view('pdf.comprobante-c', app(GeneradorDePdf::class)->datos($comprobante))->render();
 
         expect($html)->toContain('20111111112')->not->toContain('20-11111111-2')
             ->and($html)->toContain('data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path('arca/logo-arca.png'))));
@@ -132,9 +132,9 @@ describe('el formato de la factura de ARCA', function () {
     it('sin ingresos brutos cargados no imprime el renglón', function () {
         $comprobante = Comprobante::factory()->paraPunto($this->punto)->autorizado(1)->create();
 
-        $sinCargar = view('pdf.factura-c', app(GeneradorDePdf::class)->datos($comprobante))->render();
+        $sinCargar = view('pdf.comprobante-c', app(GeneradorDePdf::class)->datos($comprobante))->render();
         $this->emisor->update(['ingresos_brutos' => '20111111112']);
-        $cargado = view('pdf.factura-c', app(GeneradorDePdf::class)->datos($comprobante->fresh()))->render();
+        $cargado = view('pdf.comprobante-c', app(GeneradorDePdf::class)->datos($comprobante->fresh()))->render();
 
         expect($sinCargar)->not->toContain('Ingresos Brutos')->not->toContain('No inscripto')
             ->and($cargado)->toContain('Ingresos Brutos:</b> 20111111112');

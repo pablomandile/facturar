@@ -71,7 +71,7 @@ final class RespuestasArca
      *
      * @param  list<array{int, string}>  $observaciones
      */
-    public static function cae(string $resultado = 'A', ?string $cae = '76461234567890', string $vencimiento = '20261126', array $observaciones = [], int $numero = 1): object
+    public static function cae(string $resultado = 'A', ?string $cae = '76461234567890', string $vencimiento = '20261126', array $observaciones = [], int $numero = 1, int $tipo = 11): object
     {
         $detalle = (object) [
             'Concepto' => 1,
@@ -93,7 +93,7 @@ final class RespuestasArca
         }
 
         return (object) ['FECAESolicitarResult' => (object) [
-            'FeCabResp' => (object) ['Cuit' => 20111111112, 'PtoVta' => 1, 'CbteTipo' => 11, 'FchProceso' => '20261116101500', 'CantReg' => 1, 'Resultado' => $resultado, 'Reproceso' => 'N'],
+            'FeCabResp' => (object) ['Cuit' => 20111111112, 'PtoVta' => 1, 'CbteTipo' => $tipo, 'FchProceso' => '20261116101500', 'CantReg' => 1, 'Resultado' => $resultado, 'Reproceso' => 'N'],
             'FeDetResp' => (object) ['FECAEDetResponse' => [$detalle]],
         ]];
     }

@@ -304,7 +304,7 @@ describe('enviarla al cliente cuando ARCA la autorice', function () {
 
         $this->post(route('comprobantes.store'), facturaNueva(['emitir' => '1']))
             ->assertSessionHasNoErrors()
-            ->assertInertiaFlash('toast.message', 'Factura 00003-00000008 autorizada por ARCA. CAE 76461234567890. Se envió a pagos@ministerio.test.');
+            ->assertInertiaFlash('toast.message', 'Factura C 00003-00000008 autorizada por ARCA. CAE 76461234567890. Se envió a pagos@ministerio.test.');
 
         Mail::assertSent(FacturaPorEmail::class, fn (FacturaPorEmail $correo): bool => $correo->hasTo('pagos@ministerio.test')
             && $correo->hasCc($this->usuario->email)

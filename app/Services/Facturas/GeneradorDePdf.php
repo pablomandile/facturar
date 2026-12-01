@@ -27,11 +27,11 @@ class GeneradorDePdf
 
     public function generar(Comprobante $comprobante): DocumentoPdf
     {
-        $comprobante->loadMissing(['emisor', 'puntoDeVenta', 'items']);
+        $comprobante->loadMissing(['emisor', 'puntoDeVenta', 'items', 'asociado.puntoDeVenta']);
 
         // Con subsetting embebe solo los glifos usados: ~50 KB en vez de ~900 KB.
         $pdf = Pdf::setOption(['isFontSubsettingEnabled' => true])
-            ->loadView('pdf.factura-c', $this->datos($comprobante))
+            ->loadView('pdf.comprobante-c', $this->datos($comprobante))
             ->setPaper('a4');
 
         // "Pág. 1/1" donde lo pone ARCA. Va después de renderizar porque el
@@ -46,7 +46,8 @@ class GeneradorDePdf
     /**
      * "MANDILE_PABLO_NOV_20243660239_011_00002-00000001.pdf": quién factura,
      * el mes del período facturado (sin período, el de la emisión), su CUIT,
-     * el código del comprobante en ARCA (011 = factura C) y el número. Es el
+     * el código del comprobante en ARCA (011 = factura C, 013 = nota de
+     * crédito C) y el número. Es el
      * mismo para la descarga, el email y la exportación de datos.
      */
     public function nombreDeArchivo(Comprobante $comprobante): string
@@ -78,6 +79,13 @@ class GeneradorDePdf
             'numero' => $comprobante->numeroCompleto(),
             'punto' => $comprobante->puntoDeVenta->numeroFormateado(),
             'numeroSolo' => str_pad((string) $comprobante->numero, 8, '0', STR_PAD_LEFT),
+            // Nota de crédito: "Factura C 00001-00000042 del 05/11/2026".
+            'asociado' => $comprobante->asociado === null ? null : sprintf(
+                '%s %s del %s',
+                $comprobante->asociado->tipo->etiqueta(),
+                $comprobante->asociado->numeroCompleto(),
+                $comprobante->asociado->fecha_emision->format('d/m/Y'),
+            ),
             // Como en la factura que arma ARCA: CUIT sin guiones e importes
             // sin separador de miles.
             'emisor' => [
