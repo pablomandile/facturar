@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
 import ComprobanteController from '@/actions/App/Http/Controllers/ComprobanteController';
 import ComprobantePdfController from '@/actions/App/Http/Controllers/ComprobantePdfController';
 import EnviarPorEmail from '@/components/comprobantes/EnviarPorEmail.vue';
@@ -9,6 +8,7 @@ import EstadoBadge from '@/components/comprobantes/EstadoBadge.vue';
 import RegistrarNotaExterna from '@/components/comprobantes/RegistrarNotaExterna.vue';
 import { Button } from '@/components/ui/button';
 import Seccion from '@/components/Seccion.vue';
+import { confirmar } from '@/lib/confirmar';
 import { fechaCorta, fechaYHora } from '@/lib/fechas';
 import type { ComprobanteDetalle, EmailDeFactura } from '@/types/comprobantes';
 
@@ -37,44 +37,43 @@ defineOptions({
 });
 
 function borrar(): void {
-    const pregunta = props.comprobante.es_nota_de_credito
-        ? '¿Borrar esta nota de crédito? La factura queda sin anular.'
-        : '¿Borrar este borrador?';
+    const nota = props.comprobante.es_nota_de_credito;
 
-    router.delete(ComprobanteController.destroy.url(props.comprobante.id), {
-        onBefore: () => confirm(pregunta),
+    confirmar({
+        id: 'confirmar-borrar',
+        titulo: nota
+            ? '¿Borrar esta nota de crédito?'
+            : '¿Borrar este borrador?',
+        descripcion: nota ? 'La factura queda sin anular.' : undefined,
+        accion: 'Borrar',
+        alConfirmar: () =>
+            router.delete(
+                ComprobanteController.destroy.url(props.comprobante.id),
+            ),
     });
 }
 
 /*
  * Anular: arma la nota de crédito C por el total y la emite en el mismo paso.
  * Si ya había una rechazada o con error, la vuelve a emitir.
- *
- * La confirmación va en un toast (como todo aviso de la app), con el botón
- * para emitir y otro para cancelar. No se cierra solo: emitir en ARCA no se
- * deshace, así que no puede depender de leerlo a tiempo. El `id` fijo evita
- * apilar dos confirmaciones si se toca el botón dos veces.
  */
 const anulando = ref(false);
 
 function anular(): void {
-    toast.warning(`¿Anular la factura ${props.comprobante.numero}?`, {
+    confirmar({
         id: 'confirmar-anular',
-        description: `Se emite en ARCA una nota de crédito C por $ ${props.comprobante.total}. No se puede deshacer.`,
-        duration: Infinity,
-        action: {
-            label: 'Emitir nota de crédito',
-            onClick: () =>
-                router.post(
-                    ComprobanteController.anular.url(props.comprobante.id),
-                    {},
-                    {
-                        onStart: () => (anulando.value = true),
-                        onFinish: () => (anulando.value = false),
-                    },
-                ),
-        },
-        cancel: { label: 'Cancelar', onClick: () => undefined },
+        titulo: `¿Anular la factura ${props.comprobante.numero}?`,
+        descripcion: `Se emite en ARCA una nota de crédito C por $ ${props.comprobante.total}. No se puede deshacer.`,
+        accion: 'Emitir nota de crédito',
+        alConfirmar: () =>
+            router.post(
+                ComprobanteController.anular.url(props.comprobante.id),
+                {},
+                {
+                    onStart: () => (anulando.value = true),
+                    onFinish: () => (anulando.value = false),
+                },
+            ),
     });
 }
 </script>

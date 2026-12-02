@@ -14,6 +14,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { confirmar } from '@/lib/confirmar';
 import type {
     Cliente,
     OpcionCodigo,
@@ -44,12 +45,15 @@ function abrir(cliente: Cliente | null): void {
 }
 
 function borrar(cliente: Cliente): void {
-    router.delete(ClienteController.destroy.url(cliente.id), {
-        preserveScroll: true,
-        onBefore: () =>
-            confirm(
-                `¿Borrar a ${cliente.nombre}? Las facturas ya emitidas no cambian.`,
-            ),
+    confirmar({
+        id: 'confirmar-borrar-cliente',
+        titulo: `¿Borrar a ${cliente.nombre}?`,
+        descripcion: 'Las facturas ya emitidas no cambian.',
+        accion: 'Borrar',
+        alConfirmar: () =>
+            router.delete(ClienteController.destroy.url(cliente.id), {
+                preserveScroll: true,
+            }),
     });
 }
 </script>
