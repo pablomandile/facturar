@@ -31,7 +31,7 @@ const abierto = ref(false);
 
 <template>
     <Button
-        variant="ghost"
+        variant="outline"
         data-test="registrar-nota-externa"
         @click="abierto = true"
     >
