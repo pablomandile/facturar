@@ -4,6 +4,7 @@ import { Search } from '@lucide/vue';
 import UsuarioController from '@/actions/App/Http/Controllers/Admin/UsuarioController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { confirmar } from '@/lib/confirmar';
 import { fechaYHora } from '@/lib/fechas';
 import { cn } from '@/lib/utils';
 import type { ResumenDeUso, UsoDeCuenta } from '@/types/admin';
@@ -72,12 +73,16 @@ function autorizar(cuenta: Cuenta): void {
 }
 
 function revocar(cuenta: Cuenta): void {
-    router.delete(UsuarioController.revocar.url(cuenta.id), {
-        preserveScroll: true,
-        onBefore: () =>
-            confirm(
-                `¿Quitarle la autorización a ${cuenta.nombre}? No se borra nada: va a poder entrar solo para descargar sus datos, y la podés volver a autorizar.`,
-            ),
+    confirmar({
+        id: 'confirmar-revocar-cuenta',
+        titulo: `¿Quitarle la autorización a ${cuenta.nombre}?`,
+        descripcion:
+            'No se borra nada: va a poder entrar solo para descargar sus datos, y la podés volver a autorizar.',
+        accion: 'Quitar autorización',
+        alConfirmar: () =>
+            router.delete(UsuarioController.revocar.url(cuenta.id), {
+                preserveScroll: true,
+            }),
     });
 }
 </script>
