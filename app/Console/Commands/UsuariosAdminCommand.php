@@ -15,7 +15,7 @@ class UsuariosAdminCommand extends Command
 {
     protected $signature = 'usuarios:admin {email : El email de la cuenta} {--quitar : Le saca el rol en vez de dárselo}';
 
-    protected $description = 'Hace administradora (o deja de serlo, con --quitar) a una cuenta, por su email';
+    protected $description = 'Da el rol de administración a una cuenta, por su email (o lo saca, con --quitar)';
 
     public function handle(): int
     {
@@ -37,8 +37,8 @@ class UsuariosAdminCommand extends Command
         ])->save();
 
         $this->info($quitar
-            ? "{$usuario->name} ya no es administradora."
-            : "{$usuario->name} es administradora: ve el panel en /admin/usuarios.");
+            ? "La cuenta {$usuario->email} ya no tiene el rol de administración."
+            : "La cuenta {$usuario->email} tiene el rol de administración: ve el panel en /admin/usuarios.");
 
         return self::SUCCESS;
     }
