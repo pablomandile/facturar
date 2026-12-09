@@ -34,9 +34,13 @@ class UsuarioController extends Controller
         $this->authorize('viewAny', User::class);
 
         $busqueda = trim($peticion->string('q')->toString());
+        $resumen = $this->estadisticas->resumen();
+
+        // Arranca en las pendientes si hay alguna, que es lo que hay que
+        // resolver; si no, en todas: una lista vacía escondía el uso de cada cuenta.
         $filtro = in_array($peticion->query('filtro'), self::FILTROS, true)
             ? (string) $peticion->query('filtro')
-            : 'pendientes';
+            : ($resumen['pendientes'] > 0 ? 'pendientes' : 'todas');
 
         $usuarios = User::query()
             ->with('emisor')
@@ -76,8 +80,6 @@ class UsuarioController extends Controller
             'ultima_actividad_en' => $usuario->ultima_actividad_en?->toIso8601String(),
             'uso' => $uso[$usuario->id],
         ]);
-
-        $resumen = $this->estadisticas->resumen();
 
         return Inertia::render('admin/Usuarios', [
             'usuarios' => $usuarios,

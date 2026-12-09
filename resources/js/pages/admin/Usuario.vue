@@ -28,7 +28,9 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Cuentas', href: UsuarioController.index() }],
+        breadcrumbs: [
+            { title: 'Cuentas y uso', href: UsuarioController.index() },
+        ],
     },
 });
 
@@ -60,7 +62,7 @@ function certificado(): string {
                 :href="UsuarioController.index({ query: { filtro: 'todas' } })"
                 class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
-                <ArrowLeft class="size-4" aria-hidden="true" /> Cuentas
+                <ArrowLeft class="size-4" aria-hidden="true" /> Cuentas y uso
             </Link>
             <h1 class="text-xl font-semibold tracking-tight">
                 {{ usuario.nombre }}
@@ -178,10 +180,16 @@ function certificado(): string {
                     <thead>
                         <tr class="text-left text-muted-foreground">
                             <th scope="col" class="pb-2 font-normal" />
-                            <th scope="col" class="pb-2 text-right font-normal">
+                            <th
+                                scope="col"
+                                class="pb-2 pl-3 text-right font-normal"
+                            >
                                 Producción
                             </th>
-                            <th scope="col" class="pb-2 text-right font-normal">
+                            <th
+                                scope="col"
+                                class="pb-2 pl-3 text-right font-normal"
+                            >
                                 Homologación
                             </th>
                         </tr>
@@ -197,10 +205,10 @@ function certificado(): string {
                             >
                                 {{ fila.etiqueta }}
                             </th>
-                            <td class="py-1.5 text-right tabular-nums">
+                            <td class="py-1.5 pl-3 text-right tabular-nums">
                                 {{ fila.produccion }}
                             </td>
-                            <td class="py-1.5 text-right tabular-nums">
+                            <td class="py-1.5 pl-3 text-right tabular-nums">
                                 {{ fila.homologacion }}
                             </td>
                         </tr>
@@ -211,7 +219,7 @@ function certificado(): string {
                         Primera factura autorizada el
                         {{ fechaYHora(estadisticas.uso.primera_factura_en) }};
                         la última, el
-                        {{ fechaYHora(estadisticas.uso.ultima_factura_en) }}.
+                        {{ fechaYHora(estadisticas.uso.ultima_factura_en) }}
                     </template>
                     <template v-else>Todavía no autorizó facturas.</template>
                 </p>

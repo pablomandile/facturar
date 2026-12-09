@@ -82,7 +82,7 @@ const page = usePage();
 
 const adminNavItems: NavItem[] = [
     {
-        title: 'Cuentas',
+        title: 'Cuentas y uso',
         href: UsuarioController.index(),
         icon: UserCheck,
     },

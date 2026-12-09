@@ -312,8 +312,9 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
 - `AutorizadorDeCuentas` es el único que autoriza o revoca, y el que avisa por email: a los
   administradores cuando se registra alguien (por Fortify o por Google) y a la persona al
   autorizarla. Un fallo del SMTP **no lanza**. Revocar no borra nada.
-- El panel es `/admin/usuarios` (`Admin\UsuarioController`, `UserPolicy`); el menú lo
-  muestra con `auth.esAdmin`. **El rol de administrador se da solo por consola**:
+- El panel es `/admin/usuarios` (`Admin\UsuarioController`, `UserPolicy`), «Cuentas y uso»
+  en el menú, que lo muestra con `auth.esAdmin`. Abre en Pendientes si hay alguna y si no
+  en Todas: una lista vacía escondía el uso de cada cuenta. **El rol de administrador se da solo por consola**:
   `php artisan usuarios:admin {email}` (`--quitar` para sacarlo). Un administrador siempre
   está autorizado y no se revoca. Sin ningún administrador, las cuentas nuevas esperan para
   siempre: correrlo en cada instalación nueva.

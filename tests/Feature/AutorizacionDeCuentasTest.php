@@ -176,11 +176,21 @@ describe('el panel de cuentas', function () {
             ->assertInertia(fn (Assert $p) => $p->has('usuarios.data', 3));
     });
 
+    it('sin cuentas pendientes arranca en todas, para que se vea el uso de cada una', function () {
+        $admin = User::factory()->admin()->create();
+        User::factory()->count(2)->create();
+
+        $this->actingAs($admin)->get(route('admin.usuarios.index'))
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('filtro', 'todas')
+                ->has('usuarios.data', 3));
+    });
+
     it('busca por nombre, email o CUIT', function () {
         $admin = User::factory()->admin()->create();
         User::factory()->sinAutorizar()->create(['name' => 'Ana', 'email' => 'ana@example.com']);
         $beto = User::factory()->sinAutorizar()->create(['name' => 'Beto', 'email' => 'beto@example.com']);
-        Emisor::factory()->create(['usuario_id' => $beto->id, 'cuit' => '20111111112']);
+        Emisor::factory()->create(['usuario_id' => $beto->id, 'cuit' => '20111111112', 'razon_social' => 'Beto Servicios']);
 
         $this->actingAs($admin)->get(route('admin.usuarios.index', ['q' => 'ana']))
             ->assertInertia(fn (Assert $p) => $p->has('usuarios.data', 1)->where('usuarios.data.0.nombre', 'Ana'));

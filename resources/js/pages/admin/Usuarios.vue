@@ -11,8 +11,9 @@ import type { ResumenDeUso, UsoDeCuenta } from '@/types/admin';
 import type { Paginado } from '@/types/clientes';
 
 /*
- * Las cuentas registradas y si pueden usar la app. Solo administradores
- * (UserPolicy). Arranca en las pendientes: es lo que hay que resolver.
+ * Las cuentas registradas, si pueden usar la app y cuánto la usan. Solo
+ * administradores (UserPolicy). Arranca en las pendientes si hay alguna; si
+ * no, en todas. "Ver uso" lleva al detalle de cada cuenta.
  */
 
 type Filtro = 'pendientes' | 'autorizadas' | 'todas';
@@ -34,7 +35,9 @@ type Cuenta = {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Cuentas', href: UsuarioController.index() }],
+        breadcrumbs: [
+            { title: 'Cuentas y uso', href: UsuarioController.index() },
+        ],
     },
 });
 
@@ -88,11 +91,11 @@ function revocar(cuenta: Cuenta): void {
 </script>
 
 <template>
-    <Head title="Cuentas" />
+    <Head title="Cuentas y uso" />
 
     <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
         <header class="flex flex-wrap items-center gap-3">
-            <h1 class="text-xl font-semibold tracking-tight">Cuentas</h1>
+            <h1 class="text-xl font-semibold tracking-tight">Cuentas y uso</h1>
             <p v-if="pendientes" class="text-sm text-muted-foreground">
                 {{
                     pendientes === 1
@@ -224,7 +227,8 @@ function revocar(cuenta: Cuenta): void {
                 class="flex flex-wrap items-center gap-x-3 gap-y-2 p-3"
                 data-test="cuenta"
             >
-                <div class="min-w-0 flex-1">
+                <!-- En el celular ocupa todo el ancho y los botones bajan abajo. -->
+                <div class="min-w-0 flex-1 basis-full sm:basis-0">
                     <p class="flex flex-wrap items-center gap-2">
                         <Link
                             :href="UsuarioController.show(cuenta.id)"
@@ -306,9 +310,16 @@ function revocar(cuenta: Cuenta): void {
                         <template v-else>sin facturas</template>
                     </p>
                 </div>
-                <div v-if="!cuenta.es_admin" class="flex gap-1">
+                <div class="flex gap-1">
+                    <Button variant="outline" size="sm" as-child>
+                        <Link
+                            :href="UsuarioController.show(cuenta.id)"
+                            data-test="ver-uso"
+                            >Ver uso</Link
+                        >
+                    </Button>
                     <Button
-                        v-if="!cuenta.autorizada"
+                        v-if="!cuenta.es_admin && !cuenta.autorizada"
                         size="sm"
                         data-test="autorizar"
                         @click="autorizar(cuenta)"
@@ -316,7 +327,7 @@ function revocar(cuenta: Cuenta): void {
                         Autorizar
                     </Button>
                     <Button
-                        v-else
+                        v-else-if="!cuenta.es_admin"
                         variant="ghost"
                         size="sm"
                         data-test="revocar"
