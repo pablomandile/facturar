@@ -49,8 +49,9 @@ it('al registrarse con la casilla deja la constancia y no vuelve a preguntar', f
     expect($usuario->terminos_version)->toBe(config('legales.version'))
         ->and($usuario->terminos_aceptados_en)->not->toBeNull();
 
+    // No vuelve a los términos: pasa a esperar la autorización.
     $usuario->markEmailAsVerified();
-    $this->actingAs($usuario)->get(route('dashboard'))->assertOk();
+    $this->actingAs($usuario)->get(route('dashboard'))->assertRedirect(route('cuenta.pendiente'));
 });
 
 it('a una cuenta sin aceptar la manda a aceptar, y después vuelve a donde iba', function () {

@@ -80,6 +80,8 @@ class HandleInertiaRequests extends Middleware
                 // una: la pantalla de seguridad y la de eliminar la cuenta no
                 // le piden la que no tiene.
                 'tieneContrasena' => filled($request->user()?->getAuthPassword()),
+                // Muestra la sección Administración del menú. La que decide es UserPolicy.
+                'esAdmin' => $request->user()?->es_admin === true,
             ],
             // Sin credenciales en el .env el botón de Google no se dibuja.
             'googleHabilitado' => IngresoConGoogle::configurado(),

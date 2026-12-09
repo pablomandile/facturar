@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TamanioTexto;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +33,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $terminos_version
  * @property TamanioTexto $tamanio_texto
  * @property Carbon|null $terminos_aceptados_en
+ * @property bool $es_admin
+ * @property CarbonImmutable|null $autorizado_en Null mientras la cuenta espera que la autoricen
+ * @property CarbonImmutable|null $ultima_actividad_en La escribe RegistrarActividad
  * @property-read Emisor|null $emisor
  */
 #[Fillable(['name', 'email', 'password'])]
@@ -49,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected $attributes = [
         'tamanio_texto' => TamanioTexto::PORDEFECTO,
+        'es_admin' => false,
     ];
 
     /**
@@ -64,6 +69,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'terminos_aceptados_en' => 'datetime',
             'tamanio_texto' => TamanioTexto::class,
+            'es_admin' => 'boolean',
+            'autorizado_en' => 'datetime',
+            'ultima_actividad_en' => 'datetime',
         ];
     }
 
@@ -83,6 +91,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function aceptoTerminosVigentes(): bool
     {
         return $this->terminos_version !== null && $this->terminos_version === config('legales.version');
+    }
+
+    /**
+     * Si puede usar la app. Un administrador siempre: si no, nadie podría
+     * autorizar al primero. `autorizado_en` y `es_admin` no son fillable: los
+     * escribe solo `AutorizadorDeCuentas` (y `usuarios:admin`).
+     */
+    public function estaAutorizado(): bool
+    {
+        return $this->es_admin || $this->autorizado_en !== null;
     }
 
     /**

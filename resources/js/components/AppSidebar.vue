@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { Landmark, LayoutGrid, Mail, ReceiptText, Users } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    Landmark,
+    LayoutGrid,
+    Mail,
+    ReceiptText,
+    UserCheck,
+    Users,
+} from '@lucide/vue';
 import { onUnmounted } from 'vue';
 import ClienteController from '@/actions/App/Http/Controllers/ClienteController';
 import ComprobanteController from '@/actions/App/Http/Controllers/ComprobanteController';
+import UsuarioController from '@/actions/App/Http/Controllers/Admin/UsuarioController';
 import ComunicacionController from '@/actions/App/Http/Controllers/ComunicacionController';
 import EmisorController from '@/actions/App/Http/Controllers/EmisorController';
 import AppLogo from '@/components/AppLogo.vue';
@@ -68,6 +76,17 @@ const mainNavItems: NavItem[] = [
         icon: Landmark,
     },
 ];
+
+// Solo para administradores; la que decide el acceso es UserPolicy.
+const page = usePage();
+
+const adminNavItems: NavItem[] = [
+    {
+        title: 'Cuentas',
+        href: UsuarioController.index(),
+        icon: UserCheck,
+    },
+];
 </script>
 
 <template>
@@ -86,6 +105,11 @@ const mainNavItems: NavItem[] = [
 
         <SidebarContent>
             <NavMain :items="mainNavItems" />
+            <NavMain
+                v-if="page.props.auth.esAdmin"
+                :items="adminNavItems"
+                titulo="Administración"
+            />
         </SidebarContent>
 
         <SidebarFooter>

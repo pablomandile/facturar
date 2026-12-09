@@ -296,6 +296,32 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
 - Quien activó el 2FA pasa por el desafío de Fortify también al entrar con Google.
 - `google_id` está en `Hidden`: no viaja al navegador.
 
+### Autorización de cuentas
+
+- **Una cuenta nueva no usa la app hasta que la autoriza un administrador**
+  (`users.autorizado_en`, null = pendiente). Las que existían al crear la columna quedaron
+  autorizadas en la migración.
+- `RequiereAutorizacion` va en todo el grupo `web`, **después** de `AceptoTerminos`, y manda
+  a `cuenta.pendiente`. Exceptúa lo mismo que `AceptoTerminos` más la propia cuenta (perfil,
+  contraseña, 2FA, llaves, apariencia); un test fija la lista exacta. Sin el email
+  verificado no frena: `verified` lo manda antes a verificarlo.
+- `AutorizadorDeCuentas` es el único que autoriza o revoca, y el que avisa por email: a los
+  administradores cuando se registra alguien (por Fortify o por Google) y a la persona al
+  autorizarla. Un fallo del SMTP **no lanza**. Revocar no borra nada.
+- El panel es `/admin/usuarios` (`Admin\UsuarioController`, `UserPolicy`); el menú lo
+  muestra con `auth.esAdmin`. **El rol de administrador se da solo por consola**:
+  `php artisan usuarios:admin {email}` (`--quitar` para sacarlo). Un administrador siempre
+  está autorizado y no se revoca. Sin ningún administrador, las cuentas nuevas esperan para
+  siempre: correrlo en cada instalación nueva.
+- La `UserFactory` crea cuentas autorizadas (`sinAutorizar()` y `admin()` para lo demás).
+- **Estadísticas de uso** (`EstadisticasDeUso`): resumen arriba del panel, una línea por
+  fila y el detalle en `/admin/usuarios/{id}` (configuración, comprobantes por ambiente y
+  estado, facturas por mes, clientes, emails, pedidos a ARCA). **Cantidades, nunca importes
+  ni receptores**: lo promete la política de privacidad y lo prueba
+  `EstadisticasDeUsoTest`. Los meses son fiscales y cuentan por `fecha_emision`.
+- El último uso (`users.ultima_actividad_en`) lo escribe `RegistrarActividad`, en el grupo
+  `web`, como mucho cada 15 minutos y por el query builder (sin tocar `updated_at`).
+
 ### Demo del portfolio
 
 - `facturar.pablomandile.com.ar` es esta misma app con `APP_DEMO=true` (`config/demo.php`).

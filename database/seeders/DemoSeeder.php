@@ -62,7 +62,7 @@ class DemoSeeder extends Seeder
             'email' => (string) config('demo.email'),
             'password' => (string) config('demo.password'),
         ]);
-        $usuario->forceFill(['email_verified_at' => now()])->save();
+        $usuario->forceFill(['email_verified_at' => now(), 'autorizado_en' => now()])->save();
         $usuario->aceptarTerminos();
 
         $emisor = new Emisor;

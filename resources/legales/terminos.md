@@ -23,6 +23,9 @@ si ARCA la aprueba, te da el CAE y el PDF con el código QR.
 - Tenés que ser mayor de 18 años.
 - Cuidá tu contraseña. Te recomendamos activar la verificación en dos pasos.
 - La cuenta es para facturar con **tu** CUIT, o con uno que estés autorizado a usar.
+- Las cuentas nuevas quedan **en revisión** hasta que las autorizamos; te avisamos por
+  email cuando está habilitada. Mientras tanto podés descargar tus datos o eliminar la
+  cuenta.
 
 ## Tu certificado de ARCA
 

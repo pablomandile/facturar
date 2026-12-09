@@ -20,6 +20,8 @@ use RuntimeException;
  */
 class IngresoConGoogle
 {
+    public function __construct(private readonly AutorizadorDeCuentas $autorizador) {}
+
     /**
      * Sin las credenciales en el `.env` la opción no existe: no hay botón y las
      * rutas dan 404. `Config::get` y no `Config::string`, que con null explota.
@@ -40,7 +42,9 @@ class IngresoConGoogle
             throw new RuntimeException('La cuenta de Google no tiene el email verificado.');
         }
 
-        return DB::transaction(function () use ($cuenta): User {
+        $nueva = false;
+
+        $usuario = DB::transaction(function () use ($cuenta, &$nueva): User {
             /*
              * Se reconoce por el `sub` y no por el email: el email de una cuenta
              * de Google se puede cambiar, el identificador no.
@@ -68,13 +72,23 @@ class IngresoConGoogle
                 return $porEmail;
             }
 
+            $nueva = true;
+
             return $this->crear($cuenta);
         });
+
+        // Fuera de la transacción: el email a los administradores no la retiene.
+        if ($nueva) {
+            $this->autorizador->avisarCuentaNueva($usuario);
+        }
+
+        return $usuario;
     }
 
     /**
-     * Cuenta nueva, sin contraseña y sin términos aceptados: `AceptoTerminos`
-     * la frena en el primer pedido, igual que a cualquier cuenta sin aceptar.
+     * Cuenta nueva, sin contraseña, sin términos aceptados y sin autorizar:
+     * `AceptoTerminos` la frena en el primer pedido, igual que a cualquier
+     * cuenta sin aceptar, y después `RequiereAutorizacion`.
      */
     private function crear(CuentaDeGoogle $cuenta): User
     {

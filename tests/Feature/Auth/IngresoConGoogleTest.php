@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Notifications\CuentaNuevaPendiente;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Support\SessionKey;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as UsuarioDeSocialite;
@@ -90,6 +92,26 @@ it('crea la cuenta sin contraseña, con el email verificado y sin términos acep
 
     // Sin la casilla del registro: lo frena AceptoTerminos en el primer pedido.
     $this->get(route('dashboard'))->assertRedirect(route('terminos.aceptar'));
+});
+
+it('crea la cuenta pendiente de autorización y avisa a los administradores', function (): void {
+    Notification::fake();
+    $admin = User::factory()->admin()->create();
+    conCredencialesDeGoogle();
+    respuestaDeGoogle('sub-123', 'ana@example.com', 'Ana Pérez');
+
+    $this->get(route('google.callback'));
+
+    $usuario = User::firstWhere('email', 'ana@example.com');
+    expect($usuario->estaAutorizado())->toBeFalse();
+    Notification::assertSentTo($admin, CuentaNuevaPendiente::class);
+
+    // Una cuenta que ya existía no vuelve a avisar.
+    Notification::fake();
+    $this->post(route('logout'));
+    respuestaDeGoogle('sub-123', 'ana@example.com', 'Ana Pérez');
+    $this->get(route('google.callback'));
+    Notification::assertNothingSent();
 });
 
 it('usa la parte del email como nombre si Google no manda ninguno', function (): void {

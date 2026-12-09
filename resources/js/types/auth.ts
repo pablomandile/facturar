@@ -14,6 +14,8 @@ export type Auth = {
     user: User;
     /** Falso en las cuentas que entran con Google sin haber definido una. */
     tieneContrasena: boolean;
+    /** Muestra la sección Administración del menú. */
+    esAdmin: boolean;
 };
 
 export type Passkey = {

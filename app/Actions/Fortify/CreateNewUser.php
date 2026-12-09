@@ -5,12 +5,15 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use App\Services\AutorizadorDeCuentas;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    public function __construct(private readonly AutorizadorDeCuentas $autorizador) {}
 
     /**
      * Validate and create a newly registered user.
@@ -34,6 +37,9 @@ class CreateNewUser implements CreatesNewUsers
         ]);
 
         $usuario->aceptarTerminos();
+
+        // Nace pendiente: se avisa a los administradores para que la autoricen.
+        $this->autorizador->avisarCuentaNueva($usuario);
 
         return $usuario;
     }

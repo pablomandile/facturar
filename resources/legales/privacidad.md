@@ -17,6 +17,8 @@ El responsable de los datos es **{responsable}**. Contacto: **{contacto}**.
 - Si la activás, la información de la verificación en dos pasos y de tus llaves de
   acceso.
 - La fecha en que aceptaste estos textos y la versión que aceptaste.
+- La fecha en que se autorizó tu cuenta para usar la app y la de la última vez que la
+  usaste.
 
 **Tus datos fiscales**
 
@@ -62,6 +64,9 @@ El responsable de los datos es **{responsable}**. Contacto: **{contacto}**.
 - mandar tus facturas por email a las direcciones que vos indiques, cuando lo pedís
   (con el botón o con la casilla «enviarla cuando ARCA la autorice»);
 - mostrarte tu información;
+- saber si la app se usa: quien la administra ve, de cada cuenta, cuántas facturas
+  emitió, cuándo la usaste por última vez y si completaste la configuración. **Nunca
+  los importes ni a quién le facturás**;
 - mandarte los mails de verificación y de recuperación de la contraseña.
 
 **Lo que no hacemos:**

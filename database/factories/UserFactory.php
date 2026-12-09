@@ -37,7 +37,20 @@ class UserFactory extends Factory
             // queda frenado en cualquier pantalla: el de los tests acepta.
             'terminos_version' => config('legales.version'),
             'terminos_aceptados_en' => now(),
+            // Lo mismo con RequiereAutorizacion: el de los tests ya está autorizado.
+            'autorizado_en' => now(),
         ];
+    }
+
+    /** Una cuenta recién registrada, que espera que un administrador la autorice. */
+    public function sinAutorizar(): static
+    {
+        return $this->state(['autorizado_en' => null]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(['es_admin' => true]);
     }
 
     /** Una cuenta que no aceptó la versión vigente de los términos. */

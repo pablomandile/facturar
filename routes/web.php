@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CertificadoController;
 use App\Http\Controllers\ClienteController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\ComprobanteController;
 use App\Http\Controllers\ComprobantePdfController;
 use App\Http\Controllers\ComunicacionController;
 use App\Http\Controllers\ConexionController;
+use App\Http\Controllers\CuentaPendienteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmisorController;
 use App\Http\Controllers\ExportacionController;
@@ -42,6 +44,17 @@ Route::middleware('auth')->group(function () {
 
     // Derecho de acceso: no depende de aceptar los términos ni de verificar el email.
     Route::get('mis-datos', [ExportacionController::class, 'datos'])->middleware('throttle:3,1')->name('exportacion.datos');
+});
+
+// La espera de una cuenta que un administrador todavía no autorizó (RequiereAutorizacion).
+Route::get('cuenta/pendiente', CuentaPendienteController::class)->middleware(['auth', 'verified'])->name('cuenta.pendiente');
+
+// Administración de cuentas: solo administradores (UserPolicy).
+Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+    Route::get('usuarios/{usuario}', [UsuarioController::class, 'show'])->name('usuarios.show');
+    Route::post('usuarios/{usuario}/autorizacion', [UsuarioController::class, 'autorizar'])->name('usuarios.autorizar');
+    Route::delete('usuarios/{usuario}/autorizacion', [UsuarioController::class, 'revocar'])->name('usuarios.revocar');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

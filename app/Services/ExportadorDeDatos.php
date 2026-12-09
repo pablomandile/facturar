@@ -86,6 +86,8 @@ class ExportadorDeDatos
                 'creada_en' => $usuario->created_at?->toIso8601String(),
                 'terminos_version' => $usuario->terminos_version,
                 'terminos_aceptados_en' => $usuario->terminos_aceptados_en?->toIso8601String(),
+                'autorizada_en' => $usuario->autorizado_en?->toIso8601String(),
+                'ultima_actividad_en' => $usuario->ultima_actividad_en?->toIso8601String(),
             ],
             'emisor' => $emisor === null ? null : [
                 'cuit' => $emisor->cuit,
