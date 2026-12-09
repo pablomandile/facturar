@@ -126,6 +126,10 @@ Sin Pinia ni Vue Router: el estado viaja en props de Inertia y las rutas las def
 - **Los errores de WSFE vienen adentro de la respuesta** (`Errors`), no como SOAP Fault.
   `ClienteWsfe::llamar()` los convierte en `ErrorDeWsfe`; el 602 ("sin resultados") lo trata
   cada método como lista vacía o `null`, no como error.
+- **Tareas programadas con `Schedule::call`, nunca `Schedule::command`** (`routes/console.php`).
+  En Hostinger `command` lanza otro PHP con `proc_open` y el límite de procesos lo rechaza
+  cada tanto: el log dice que la tarea falló y en realidad no arrancó (le pasaba a
+  `arca:reconciliar-pendientes` varias veces por día). Lo fija `ProgramadorTest`.
 - Cada llamada queda en `llamadas_arca` con token y sign tachados
   (`RegistradorDeLlamadas::tachar`), y se purga con `model:prune` a los 90 días.
 
